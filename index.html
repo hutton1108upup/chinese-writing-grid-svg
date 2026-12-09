@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chinese Writing Grid SVG Generator — Tian Zi Ge &amp; Mi Zi Ge</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 24px; background: #faf8f5; color: #1f2937; }
+    .bar { max-width: 900px; margin: 0 auto 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #fff; padding: 14px 16px; border-radius: 10px; border: 1px solid #e5e0d8; }
+    label { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+    select, input, button { padding: 6px 10px; border-radius: 6px; border: 1px solid #d1d5db; font-size: 14px; }
+    button { background: #1e3a5f; color: #fff; border: none; cursor: pointer; }
+    button:hover { opacity: 0.9; }
+    .preview { max-width: 900px; margin: 0 auto; background: #fff; padding: 16px; border: 1px solid #e5e0d8; border-radius: 10px; }
+    svg { width: 100%; height: auto; display: block; }
+    .foot { max-width: 900px; margin: 16px auto 0; font-size: 13px; color: #6b7280; text-align: center; }
+    .foot a { color: #1e3a5f; }
+    @media print { .bar, .foot { display: none; } body { padding: 0; background: #fff; } .preview { border: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <label>Grid:
+      <select id="gridType">
+        <option value="tian">Tian Zi Ge (田字格)</option>
+        <option value="mi">Mi Zi Ge (米字格)</option>
+      </select>
+    </label>
+    <label>Paper:
+      <select id="paper">
+        <option value="a4">A4 (210×297mm)</option>
+        <option value="letter">US Letter (8.5×11in)</option>
+      </select>
+    </label>
+    <label>Columns:
+      <input id="cols" type="number" min="6" max="16" value="10" style="width:64px" />
+    </label>
+    <button id="downloadBtn" type="button">Download SVG</button>
+    <button onclick="window.print()" type="button">Print / PDF</button>
+  </div>
+  <div class="preview" id="preview"></div>
+  <div class="foot">
+    Need pinyin, HSK 3.0 character lists, stroke order &amp; tracing guides? Visit <a href="https://gridhanzi.org" target="_blank" rel="noopener">GridHanzi.org</a>.
+  </div>
+  <script>
+    function buildSvg(type, paper, cols) {
+      const W = paper === "letter" ? 215.9 : 210;
+      const H = paper === "letter" ? 279.4 : 297;
+      const margin = 15;
+      const usableW = W - margin * 2;
+      const cell = usableW / cols;
+      const rows = Math.floor((H - margin * 2 - 12) / cell);
+      const startY = margin + 8;
+      let cells = "";
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = (margin + c * cell).toFixed(2);
+          const y = (startY + r * cell).toFixed(2);
+          const cx = (margin + c * cell + cell / 2).toFixed(2);
+          const cy = (startY + r * cell + cell / 2).toFixed(2);
+          const x2 = (margin + (c + 1) * cell).toFixed(2);
+          const y2 = (startY + (r + 1) * cell).toFixed(2);
+          cells += `<rect x="${x}" y="${y}" width="${cell.toFixed(2)}" height="${cell.toFixed(2)}" fill="none" stroke="#c84b31" stroke-width="0.35"/>`;
+          cells += `<line x1="${cx}" y1="${y}" x2="${cx}" y2="${y2}" stroke="#e2a898" stroke-width="0.2" stroke-dasharray="1.2,1.2"/>`;
+          cells += `<line x1="${x}" y1="${cy}" x2="${x2}" y2="${cy}" stroke="#e2a898" stroke-width="0.2" stroke-dasharray="1.2,1.2"/>`;
+          if (type === "mi") {
+            cells += `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="#e2a898" stroke-width="0.18" stroke-dasharray="1.2,1.2"/>`;
+            cells += `<line x1="${x2}" y1="${y}" x2="${x}" y2="${y2}" stroke="#e2a898" stroke-width="0.18" stroke-dasharray="1.2,1.2"/>`;
+          }
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm"><rect width="${W}" height="${H}" fill="#ffffff"/>${cells}<text x="${W/2}" y="${H - 6}" text-anchor="middle" font-size="3.2" fill="#9ca3af" font-family="sans-serif">gridhanzi.org · Free Chinese Character Practice Sheets</text></svg>`;
+    }
+    function render() {
+      const type = document.getElementById("gridType").value;
+      const paper = document.getElementById("paper").value;
+      const cols = Math.max(6, Math.min(16, parseInt(document.getElementById("cols").value, 10) || 10));
+      document.getElementById("preview").innerHTML = buildSvg(type, paper, cols);
+    }
+    ["gridType", "paper", "cols"].forEach(id => document.getElementById(id).addEventListener("change", render));
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const svg = document.getElementById("preview").innerHTML;
+      const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${document.getElementById("gridType").value}-${document.getElementById("paper").value}.svg`;
+      a.click();
+    });
+    render();
+  </script>
+</body>
+</html>
